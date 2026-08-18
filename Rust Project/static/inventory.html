@@ -1,0 +1,184 @@
+ca<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Roll a Meme - Inventory</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Creepster&family=Jost:wght@700&family=Lobster&family=Orbitron:wght@700&family=Press+Start+2P&family=Rubik:wght@700&family=Special+Elite&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: 'Jost', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #111827;
+            background-image: 
+                radial-gradient(at 47% 33%, hsl(230.00, 70%, 40%) 0, transparent 59%), 
+                radial-gradient(at 82% 65%, hsl(282.50, 60%, 35%) 0, transparent 55%);
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #ffd166;
+            font-size: 48px;
+            filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.7));
+        }
+        #inventory-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .inventory-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(31, 41, 55, 0.6);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .inventory-controls button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: white;
+        }
+        .reward-display {
+            background: rgba(31, 41, 55, 0.6);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            text-align: center;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .reward-display.selected {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px rgba(52, 152, 219, 0.5), 0 12px 28px rgba(0, 0, 0, 0.3);
+            border-color: #3498db;
+        }
+        .reward-display.locked {
+            cursor: default;
+        }
+        .card-checkbox {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 22px;
+            height: 22px;
+            background: rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 14px;
+        }
+        .reward-display.selected .card-checkbox {
+            background: #3498db;
+            border-color: #fff;
+        }
+        .lock-icon {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 18px;
+            color: rgba(255,255,255,0.5);
+            cursor: pointer;
+            transition: color 0.2s;
+            z-index: 2;
+        }
+        .lock-icon:hover, .reward-display.locked .lock-icon {
+            color: #f1c40f;
+        }
+        .reward-icon {
+            font-size: 60px;
+            margin-bottom: 12px;
+        }
+        .reward-rarity {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .reward-chance {
+            font-size: 14px;
+            font-family: 'Jost', sans-serif;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: -8px;
+            margin-bottom: 12px;
+        }
+        .reward-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #f8fafc;
+        }
+        .reward-value {
+            font-size: 16px;
+            color: #9ca3af;
+        }
+        .back-link {
+            text-align: center; 
+            display: block; 
+            margin-top: 30px; 
+            color: #ffd166;
+            font-size: 18px;
+            text-decoration: none;
+        }
+        .secondary-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .secondary-btn:hover {
+            background: rgba(255, 255, 255, 0.2); transform: translateY(-2px);
+        }
+        .reset-btn {
+            background: rgba(239, 68, 68, 0.7);
+        }
+        .reset-btn:hover {
+            background: #ee5a52;
+        }
+    </style>
+</head>
+<body>
+    <h1><i class="fas fa-box-open"></i> Your Inventory</h1>
+    <div class="inventory-controls">
+        <button class="secondary-btn" onclick="selectAll()">Select All Unlocked</button>
+        <button class="reset-btn" onclick="deleteSelected()">Delete Selected</button>
+    </div>
+    <div id="inventory-container">
+        <!-- Inventory items will be loaded here by JavaScript -->
+    </div>
+    <a href="/" class="back-link">Back to Game</a>
+    <script src="inventory.js"></script>
+</body>
+</html>

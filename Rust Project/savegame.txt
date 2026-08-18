@@ -1,0 +1,8 @@
+{
+  "coins": 500,
+  "luck": 5,
+  "custom_rewards": [],
+  "inventory": [],
+  "roll_count": 0,
+  "roll_speed_buff": 0
+}
