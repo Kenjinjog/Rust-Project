@@ -1,12 +1,18 @@
 use actix_files::Files;
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
-use rng_game::{play_round_with_custom, Player, CustomRewardTemplate, Rarity, BLANK_CARD_COST, get_all_rewards, get_shop_items, buy_item, toggle_lock_reward, delete_rewards};
+use rng_game::{
+    apply_roll_outcome, buy_item, delete_rewards, get_all_rewards, get_shop_items,
+    play_round_with_custom, toggle_lock_reward, CustomRewardTemplate, Player, Rarity, RollOutcome,
+    BLANK_CARD_COST,
+};
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tokio::time::{sleep, Duration};
 
 struct AppState {
     player: Mutex<Player>,
+    is_rolling: AtomicBool,
 }
 
 #[derive(Serialize)]
@@ -16,6 +22,8 @@ struct GameState {
     roll_count: u32,
     roll_speed_buff: u32,
     message: Option<String>,
+    pity_rare: u32,
+    pity_epic: u32,
 }
 
 #[derive(Serialize)]
@@ -33,7 +41,6 @@ struct RollResult {
     font_family: Option<String>,
     luck_bonus: u32,
     chance_denominator: u32,
-    is_bonus_roll: bool,
 }
 
 #[derive(Deserialize)]
@@ -101,24 +108,62 @@ async fn get_state(data: web::Data<AppState>) -> impl Responder {
         roll_speed_buff: player.roll_speed_buff,
         roll_count: player.roll_count,
         message: None,
+        pity_rare: player.pity_rare,
+        pity_epic: player.pity_epic,
     })
 }
 
 async fn roll(data: web::Data<AppState>) -> impl Responder {
-    // Add a 1.5-second delay to simulate rolling
-    sleep(Duration::from_millis(500)).await;
+    // Try to start rolling. If already rolling, return a conflict error.
+    if data
+        .is_rolling
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return HttpResponse::Conflict().json(serde_json::json!({
+            "success": false,
+            "message": "A roll is already in progress."
+        }));
+    }
+
+    // Simulate rolling delay
+    sleep(Duration::from_millis(700)).await;
 
     let mut player = data.player.lock().unwrap();
 
-    if let Some((reward, custom)) = play_round_with_custom(&mut player) {
-        let is_bonus_roll = player.roll_count % 10 == 0;
-        let (custom_name, custom_desc, image_url, font_family, luck_bonus, chance_denominator) = if let Some((custom_reward, _)) = custom {
-            (Some(custom_reward.name), Some(custom_reward.description), Some(custom_reward.image_url), None, 0, 0)
-        } else {
-            (None, None, reward.image_url.map(|s| s.to_string()), reward.font_family.map(|s| s.to_string()), reward.luck_bonus, reward.chance_denominator)
-        };
+    let roll_result = play_round_with_custom(&mut player);
 
-        HttpResponse::Ok().json(RollResult {
+    if let Some((reward, custom)) = roll_result {
+        let outcome = if let Some((custom_template, value)) = custom.clone() {
+            RollOutcome::Custom(reward.clone(), custom_template, value)
+        } else {
+            RollOutcome::Standard(reward.clone())
+        };
+        apply_roll_outcome(&mut player, outcome);
+        let _ = player.save();
+
+        let (custom_name, custom_desc, image_url, font_family, luck_bonus, chance_denominator) =
+            if let Some((custom_reward, _)) = custom {
+                (
+                    Some(custom_reward.name),
+                    Some(custom_reward.description),
+                    Some(custom_reward.image_url),
+                    None,
+                    0,
+                    0,
+                )
+            } else {
+                (
+                    None,
+                    None,
+                    reward.image_url.map(|s| s.to_string()),
+                    reward.font_family.map(|s| s.to_string()),
+                    reward.luck_bonus,
+                    reward.chance_denominator,
+                )
+            };
+
+        let response = HttpResponse::Ok().json(RollResult {
             reward_name: reward.name.to_string(),
             reward_value: reward.value,
             rarity: reward.rarity.label().to_string(),
@@ -132,10 +177,11 @@ async fn roll(data: web::Data<AppState>) -> impl Responder {
             font_family,
             luck_bonus,
             chance_denominator,
-            is_bonus_roll,
-        })
+        });
+        data.is_rolling.store(false, Ordering::SeqCst);
+        return response;
     } else {
-        HttpResponse::Ok().json(RollResult {
+        let response = HttpResponse::Ok().json(RollResult {
             reward_name: String::new(),
             reward_value: 0,
             rarity: String::new(),
@@ -149,8 +195,9 @@ async fn roll(data: web::Data<AppState>) -> impl Responder {
             font_family: None,
             luck_bonus: 0,
             chance_denominator: 0,
-            is_bonus_roll: false,
-        })
+        });
+        data.is_rolling.store(false, Ordering::SeqCst);
+        return response;
     }
 }
 
@@ -163,6 +210,8 @@ async fn save(data: web::Data<AppState>) -> impl Responder {
             roll_speed_buff: player.roll_speed_buff,
             roll_count: player.roll_count,
             message: Some("Progress saved!".to_string()),
+            pity_rare: player.pity_rare,
+            pity_epic: player.pity_epic,
         }),
         Err(_) => HttpResponse::InternalServerError().json(GameState {
             coins: player.coins,
@@ -170,6 +219,8 @@ async fn save(data: web::Data<AppState>) -> impl Responder {
             roll_speed_buff: player.roll_speed_buff,
             roll_count: player.roll_count,
             message: Some("Error: Could not save progress.".to_string()),
+            pity_rare: player.pity_rare,
+            pity_epic: player.pity_epic,
         }),
     }
 }
@@ -186,6 +237,8 @@ async fn reset(data: web::Data<AppState>) -> impl Responder {
         roll_speed_buff: player.roll_speed_buff,
         roll_count: player.roll_count,
         message: Some("Game has been reset.".to_string()),
+        pity_rare: player.pity_rare,
+        pity_epic: player.pity_epic,
     })
 }
 
@@ -193,13 +246,20 @@ async fn buy_blank_card(data: web::Data<AppState>) -> impl Responder {
     let mut player = data.player.lock().unwrap();
     if player.coins >= BLANK_CARD_COST {
         player.coins -= BLANK_CARD_COST;
-        HttpResponse::Ok().json(GameState {
-            coins: player.coins,
-            luck: player.luck,
-            roll_speed_buff: player.roll_speed_buff,
-            roll_count: player.roll_count,
-            message: Some("Blank card purchased! Ready to create your reward.".to_string()),
-        })
+        match player.save() {
+            Ok(_) => HttpResponse::Ok().json(GameState {
+                coins: player.coins,
+                luck: player.luck,
+                roll_speed_buff: player.roll_speed_buff,
+                roll_count: player.roll_count,
+                message: Some("Blank card purchased! Ready to create your reward.".to_string()),
+                pity_rare: player.pity_rare,
+                pity_epic: player.pity_epic,
+            }),
+            Err(_) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "message": "Purchase applied but could not be saved."
+            })),
+        }
     } else {
         HttpResponse::BadRequest().json(GameState {
             coins: player.coins,
@@ -210,6 +270,8 @@ async fn buy_blank_card(data: web::Data<AppState>) -> impl Responder {
                 "Not enough coins! You need {} coins.",
                 BLANK_CARD_COST
             )),
+            pity_rare: player.pity_rare,
+            pity_epic: player.pity_epic,
         })
     }
 }
@@ -219,7 +281,18 @@ async fn create_custom_reward(
     req: web::Json<CreateCustomRewardRequest>,
 ) -> impl Responder {
     let mut player = data.player.lock().unwrap();
-    
+
+    if req.name.trim().is_empty()
+        || req.name.chars().count() > 80
+        || req.description.chars().count() > 240
+        || req.min_value < 0
+        || req.max_value < req.min_value
+    {
+        return HttpResponse::BadRequest().json(serde_json::json!({
+            "error": "Invalid reward details"
+        }));
+    }
+
     let rarity = match req.rarity.as_str() {
         "Common" => Rarity::Common,
         "Uncommon" => Rarity::Uncommon,
@@ -232,10 +305,13 @@ async fn create_custom_reward(
         _ => return HttpResponse::BadRequest().finish(),
     };
 
-    let id = format!("custom_{}", std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_millis());
+    let id = format!(
+        "custom_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis()
+    );
 
     let template = CustomRewardTemplate::new(
         id,
@@ -313,19 +389,28 @@ async fn purchase_item(
 ) -> impl Responder {
     let mut player = data.player.lock().unwrap();
     match buy_item(&mut player, &req.id) {
-        Ok(_) => HttpResponse::Ok().json(GameState {
-            coins: player.coins,
-            luck: player.luck,
-            roll_speed_buff: player.roll_speed_buff,
-            roll_count: player.roll_count,
-            message: Some("Purchase successful!".to_string()),
-        }),
+        Ok(_) => match player.save() {
+            Ok(_) => HttpResponse::Ok().json(GameState {
+                coins: player.coins,
+                luck: player.luck,
+                roll_speed_buff: player.roll_speed_buff,
+                roll_count: player.roll_count,
+                message: Some("Purchase successful!".to_string()),
+                pity_rare: player.pity_rare,
+                pity_epic: player.pity_epic,
+            }),
+            Err(_) => HttpResponse::InternalServerError().json(serde_json::json!({
+                "message": "Purchase applied but could not be saved."
+            })),
+        },
         Err(e) => HttpResponse::BadRequest().json(GameState {
             coins: player.coins,
             luck: player.luck,
             roll_speed_buff: player.roll_speed_buff,
             roll_count: player.roll_count,
             message: Some(e.to_string()),
+            pity_rare: player.pity_rare,
+            pity_epic: player.pity_epic,
         }),
     }
 }
@@ -336,7 +421,10 @@ async fn toggle_lock(
 ) -> impl Responder {
     let mut player = data.player.lock().unwrap();
     if toggle_lock_reward(&mut player, &req.id) {
-        HttpResponse::Ok().finish()
+        match player.save() {
+            Ok(_) => HttpResponse::Ok().finish(),
+            Err(_) => HttpResponse::InternalServerError().finish(),
+        }
     } else {
         HttpResponse::NotFound().finish()
     }
@@ -348,10 +436,13 @@ async fn delete_inventory_items(
 ) -> impl Responder {
     let mut player = data.player.lock().unwrap();
     delete_rewards(&mut player, &req.ids);
-    // After deleting, we can just return the updated inventory
-    HttpResponse::Ok().json(&player.inventory)
+    match player.save() {
+        Ok(_) => HttpResponse::Ok().json(&player.inventory),
+        Err(_) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to save inventory"
+        })),
+    }
 }
-
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -359,6 +450,7 @@ async fn main() -> std::io::Result<()> {
 
     let app_state = web::Data::new(AppState {
         player: Mutex::new(Player::load()),
+        is_rolling: AtomicBool::new(false),
     });
 
     HttpServer::new(move || {
@@ -369,15 +461,27 @@ async fn main() -> std::io::Result<()> {
             .route("/api/save", web::post().to(save))
             .route("/api/reset", web::post().to(reset))
             .route("/api/buy-blank-card", web::post().to(buy_blank_card))
-            .route("/api/create-custom-reward", web::post().to(create_custom_reward))
-            .route("/api/list-custom-rewards", web::get().to(list_custom_rewards))
-            .route("/api/delete-custom-reward", web::post().to(delete_custom_reward))
+            .route(
+                "/api/create-custom-reward",
+                web::post().to(create_custom_reward),
+            )
+            .route(
+                "/api/list-custom-rewards",
+                web::get().to(list_custom_rewards),
+            )
+            .route(
+                "/api/delete-custom-reward",
+                web::post().to(delete_custom_reward),
+            )
             .route("/api/inventory", web::get().to(get_inventory))
             .route("/api/all-rewards", web::get().to(all_rewards))
             .route("/api/shop-items", web::get().to(shop_items))
             .route("/api/buy-item", web::post().to(purchase_item))
             .route("/api/inventory/toggle-lock", web::post().to(toggle_lock))
-            .route("/api/inventory/delete", web::post().to(delete_inventory_items))
+            .route(
+                "/api/inventory/delete",
+                web::post().to(delete_inventory_items),
+            )
             .service(Files::new("/", "./static").index_file("index.html"))
     })
     .bind("127.0.0.1:8081")?

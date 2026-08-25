@@ -1,8 +1,41 @@
 {
-  "coins": 500,
+  "coins": 505,
   "luck": 5,
   "custom_rewards": [],
-  "inventory": [],
-  "roll_count": 0,
-  "roll_speed_buff": 0
+  "inventory": [
+    {
+      "id": "f128002f-6e29-4431-ab98-c78840ba4da3",
+      "locked": false,
+      "name": "Garamararam",
+      "value": 20,
+      "rarity": {
+        "label": "Common",
+        "color": "#95A5A6"
+      },
+      "icon": "fa-fire-burner",
+      "is_custom": false,
+      "image_url": "/images/rewards/GARAMARARAM.jpg",
+      "font_family": "'Rubik', sans-serif",
+      "chance_denominator": 10
+    },
+    {
+      "id": "d798f871-b51e-49a7-8f2c-edb93669bc2a",
+      "locked": false,
+      "name": "Nobody Cares",
+      "value": 5,
+      "rarity": {
+        "label": "Common",
+        "color": "#95A5A6"
+      },
+      "icon": "fa-ear-listen",
+      "is_custom": false,
+      "image_url": "/images/rewards/NOBODY%20CARES.jpg",
+      "font_family": "'Bebas Neue', cursive",
+      "chance_denominator": 10
+    }
+  ],
+  "roll_count": 2,
+  "roll_speed_buff": 0,
+  "pity_rare": 2,
+  "pity_epic": 2
 }

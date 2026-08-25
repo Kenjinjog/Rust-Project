@@ -1,4 +1,4 @@
-ca<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -8,31 +8,36 @@ ca<!DOCTYPE html>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Creepster&family=Jost:wght@700&family=Lobster&family=Orbitron:wght@700&family=Press+Start+2P&family=Rubik:wght@700&family=Special+Elite&family=Uncial+Antiqua&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
     <style>
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             font-family: 'Jost', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #111827;
+            background-color: #0b1120;
             background-image: 
-                radial-gradient(at 47% 33%, hsl(230.00, 70%, 40%) 0, transparent 59%), 
-                radial-gradient(at 82% 65%, hsl(282.50, 60%, 35%) 0, transparent 55%);
+                radial-gradient(at 15% 10%, rgba(56, 189, 248, .16) 0, transparent 38%),
+                radial-gradient(at 90% 80%, rgba(99, 102, 241, .14) 0, transparent 42%);
             color: #f8fafc;
             margin: 0;
-            padding: 20px;
+            padding: 28px clamp(14px, 4vw, 54px) 42px;
+            min-height: 100vh;
         }
         h1 {
             text-align: center;
-            color: #ffd166;
-            font-size: 48px;
-            filter: drop-shadow(0 0 18px rgba(255, 209, 102, 0.7));
+            color: #f8fafc;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(34px, 5vw, 56px);
+            letter-spacing: .04em;
+            text-shadow: 0 0 24px rgba(56, 189, 248, .35);
+            margin: 8px 0 28px;
         }
         #inventory-container {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
-            padding: 20px;
-            max-width: 1200px;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 28px;
+            padding: 28px 0;
+            max-width: 1240px;
             margin: 0 auto;
+            align-items: stretch;
         }
         .inventory-controls {
             display: flex;
@@ -40,14 +45,17 @@ ca<!DOCTYPE html>
             gap: 15px;
             margin-bottom: 25px;
             padding: 20px;
-            background: rgba(31, 41, 55, 0.6);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
+            background: rgba(15, 23, 42, .78);
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, .18);
+            box-shadow: 0 18px 40px rgba(0,0,0,.22);
             max-width: 600px;
             margin-left: auto;
             margin-right: auto;
         }
+        .inventory-toolbar { max-width: 1200px; margin: 0 auto 10px; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 10px; }
+        .inventory-toolbar input, .inventory-toolbar select { min-height: 44px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(31,41,55,.75); color: #fff; font: inherit; }
+        .inventory-summary { max-width: 1200px; margin: 0 auto; color: rgba(255,255,255,.68); font-size: 14px; }
         .inventory-controls button {
             flex: 1;
             padding: 12px 20px;
@@ -62,35 +70,81 @@ ca<!DOCTYPE html>
             color: white;
         }
         .reward-display {
-            background: rgba(31, 41, 55, 0.6);
-            border-radius: 18px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-            padding: 30px;
+            background: rgba(15, 23, 42, .9);
+            border-radius: 16px;
+            border: 1px solid color-mix(in srgb, var(--card-rarity, #64748b) 42%, rgba(148, 163, 184, .2));
+            border-left: 4px solid var(--card-rarity, #64748b);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, .28), inset 0 1px rgba(255,255,255,.06);
+            padding: 208px 24px 22px;
             text-align: center;
-            min-height: 140px;
+            height: 390px;
+            aspect-ratio: auto;
+            width: 100%;
+            min-width: 0;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
             align-items: center;
             position: relative;
             overflow: hidden;
             cursor: pointer;
+            margin: 0;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .reward-card-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+            object-position: center;
+            padding: 10px;
+            border-radius: 14px 14px 0 0;
+            background: rgba(2, 6, 23, .72);
+            opacity: .72;
+            filter: saturate(.95) contrast(1.05);
+            z-index: 1;
+        }
+
+        .reward-display::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15, 23, 42, .18) 15%, rgba(15, 23, 42, .6) 46%, rgba(15, 23, 42, .98) 72%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .reward-display > :not(.reward-card-image) {
+            position: relative;
+            z-index: 2;
+        }
+
+        .reward-display::after {
+            content: '';
+            position: absolute;
+            inset: 10px 10px 10px 16px;
+            border: 1px solid rgba(244, 213, 141, .16);
+            border-radius: 3px 9px 9px 3px;
+            pointer-events: none;
         }
 
         .reward-display.selected {
             transform: translateY(-5px);
-            box-shadow: 0 0 25px rgba(52, 152, 219, 0.5), 0 12px 28px rgba(0, 0, 0, 0.3);
-            border-color: #3498db;
+            box-shadow: 0 0 25px rgba(244, 213, 141, .38), 0 16px 30px rgba(0, 0, 0, .42);
+            border-color: #f4d58d;
         }
         .reward-display.locked {
             cursor: default;
         }
         .card-checkbox {
             position: absolute;
-            top: 15px;
-            left: 15px;
+            top: 16px;
+            right: 15px !important;
+            left: auto !important;
+            z-index: 5 !important;
             width: 22px;
             height: 22px;
             background: rgba(0,0,0,0.3);
@@ -101,6 +155,7 @@ ca<!DOCTYPE html>
             align-items: center;
             color: white;
             font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.35);
         }
         .reward-display.selected .card-checkbox {
             background: #3498db;
@@ -108,49 +163,82 @@ ca<!DOCTYPE html>
         }
         .lock-icon {
             position: absolute;
-            top: 15px;
-            right: 15px;
+            top: 14px;
+            left: 15px !important;
+            right: auto !important;
             font-size: 18px;
             color: rgba(255,255,255,0.5);
             cursor: pointer;
             transition: color 0.2s;
-            z-index: 2;
+            z-index: 3;
+            width: 28px;
+            height: 28px;
+            display: grid;
+            place-items: center;
+            border-radius: 8px;
+            background: rgba(2, 6, 23, .68);
+            box-shadow: 0 4px 12px rgba(0,0,0,.35);
         }
         .lock-icon:hover, .reward-display.locked .lock-icon {
             color: #f1c40f;
         }
         .reward-icon {
-            font-size: 60px;
-            margin-bottom: 12px;
+            font-size: clamp(38px, 4vw, 52px);
+            margin: 0 0 12px;
+            max-width: 100%;
         }
+
+        .reward-display.has-image .reward-icon { display: none; }
+
         .reward-rarity {
-            font-size: 20px;
+            order: 1;
+            font-size: 13px;
             font-weight: bold;
-            margin-bottom: 8px;
+            margin: 0 0 8px;
+            letter-spacing: .12em;
+            min-height: 16px;
             text-transform: uppercase;
+            line-height: 1;
         }
         .reward-chance {
-            font-size: 14px;
+            order: 3;
+            font-size: 12px;
             font-family: 'Jost', sans-serif;
             color: rgba(255, 255, 255, 0.5);
-            margin-top: -8px;
-            margin-bottom: 12px;
+            margin: 0 0 12px;
+            min-height: 15px;
         }
         .reward-name {
-            font-size: 22px;
+            order: 2;
+            font-size: clamp(17px, 2vw, 22px);
             font-weight: 700;
-            margin-bottom: 12px;
+            margin: 0 0 7px;
             color: #f8fafc;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            line-height: 1.2;
+            min-height: 29px;
+            display: block;
+            justify-content: center;
+            text-align: center;
+            text-shadow: 0 1px 10px rgba(0,0,0,.35);
         }
         .reward-value {
+            order: 4;
             font-size: 16px;
-            color: #9ca3af;
+            color: #cbd5e1;
+            font-weight: 700;
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid rgba(148,163,184,.16);
+            width: 100%;
+            text-align: center;
         }
         .back-link {
             text-align: center; 
             display: block; 
             margin-top: 30px; 
-            color: #ffd166;
+            color: #f4d58d;
             font-size: 18px;
             text-decoration: none;
         }
@@ -167,6 +255,18 @@ ca<!DOCTYPE html>
         .reset-btn:hover {
             background: #ee5a52;
         }
+
+        @media (max-width: 700px) {
+            body { padding: 12px; }
+            h1 { font-size: clamp(32px, 10vw, 48px); margin: 12px 0 20px; }
+            .inventory-controls { flex-direction: column; gap: 10px; padding: 14px; }
+            .inventory-controls button { width: 100%; min-height: 46px; }
+            #inventory-container { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px 0; }
+            .reward-display { height: 360px; padding: 188px 18px 22px; }
+            .reward-card-image { height: 165px; }
+            .reward-name { max-width: 100%; overflow-wrap: anywhere; }
+            .inventory-toolbar { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
@@ -175,10 +275,16 @@ ca<!DOCTYPE html>
         <button class="secondary-btn" onclick="selectAll()">Select All Unlocked</button>
         <button class="reset-btn" onclick="deleteSelected()">Delete Selected</button>
     </div>
+    <div class="inventory-toolbar">
+        <input id="inventory-search" type="search" placeholder="Search rewards..." aria-label="Search rewards">
+        <select id="rarity-filter" aria-label="Filter by rarity"><option value="all">All rarities</option></select>
+        <select id="sort-order" aria-label="Sort inventory"><option value="newest">Newest first</option><option value="value">Highest value</option><option value="rarity">Rarity</option><option value="name">Name</option></select>
+    </div>
+    <div class="inventory-summary" id="inventory-summary"></div>
     <div id="inventory-container">
         <!-- Inventory items will be loaded here by JavaScript -->
     </div>
     <a href="/" class="back-link">Back to Game</a>
-    <script src="inventory.js"></script>
+    <script src="inventory.js?v=6"></script>
 </body>
 </html>

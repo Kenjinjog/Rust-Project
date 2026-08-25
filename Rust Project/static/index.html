@@ -8,12 +8,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@700&family=Creepster&family=Jost:wght@700&family=Lobster&family=Orbitron:wght@700&family=Press+Start+2P&family=Rubik:wght@700&family=Special+Elite&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="effects.css">
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
+
+        html { min-width: 320px; }
 
         body {
             font-family: 'Jost', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -27,6 +30,7 @@
             align-items: center;
             padding: 20px;
             color: #f8fafc;
+            overflow-x: hidden;
         }
 
         .container {
@@ -106,6 +110,12 @@
             transition: all 0.3s ease;
             text-transform: uppercase;
             letter-spacing: 1px;
+            min-height: 48px;
+        }
+
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 3px solid #ffd166;
+            outline-offset: 3px;
         }
 
         .roll-counter {
@@ -120,6 +130,13 @@
             border-radius: 8px;
             display: inline-block;
         }
+
+        .progress-wrap { margin: -12px 0 22px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: rgba(255,255,255,.68); margin-bottom: 6px; }
+        .progress-track { height: 8px; background: rgba(255,255,255,.1); border-radius: 999px; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #ffd166); border-radius: inherit; transition: width .35s ease; }
+        .reward-description { max-width: 440px; color: rgba(255,255,255,.72); font-size: 14px; line-height: 1.5; margin: 0 0 10px; }
+        .shop-item button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
         .shop-btn {
             background: linear-gradient(135deg, #38bdf8, #8b5cf6);
@@ -203,7 +220,12 @@
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
             padding: 30px;
             text-align: center;
-            min-height: 140px;
+            min-height: 0;
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 460px;
+            margin-left: auto;
+            margin-right: auto;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -212,6 +234,10 @@
             position: relative;
             backdrop-filter: blur(5px);
             overflow: hidden;
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-blend-mode: normal;
             transition: box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
@@ -410,6 +436,14 @@
             text-shadow: 0 0 22px rgba(255,255,255,0.15);
         }
 
+        .reward-image {
+            display: none;
+        }
+
+        .reward-image.hidden {
+            display: none;
+        }
+
         .reward-icon.hidden {
             /* Remove margin when the icon is not displayed to prevent it from taking up space */
             margin: 0;
@@ -524,9 +558,35 @@
         .shop-item button {
             width: 100%; font-size: 12px; padding: 8px;
         }
+
+        @media (max-width: 560px) {
+            body { align-items: flex-start; padding: 10px; }
+            .container { padding: 22px 14px; border-radius: 18px; }
+            .title { font-size: clamp(36px, 13vw, 52px); margin-bottom: 22px; }
+            .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+            .stat-box { padding: 12px 6px; }
+            .stat-label { font-size: 10px; letter-spacing: 0.4px; }
+            .stat-value { font-size: clamp(20px, 7vw, 32px); }
+            .button-group { flex-direction: column; gap: 10px; margin-bottom: 18px; }
+            .button-group a.roll-btn, .button-group a.secondary-btn { flex: none; width: 100%; }
+            .button-group.secondary { margin-top: 0; }
+            .reward-display { padding: 22px 14px; min-height: 130px; }
+            .reward-icon { font-size: clamp(70px, 22vw, 118px); }
+            .reward-rarity { font-size: clamp(22px, 8vw, 32px); }
+            .reward-name { font-size: clamp(18px, 6vw, 24px); max-width: 100%; overflow-wrap: anywhere; }
+            #shop-section { padding: 16px 12px; }
+            .shop-items-container { grid-template-columns: 1fr; gap: 12px; }
+            .form-row { grid-template-columns: 1fr; }
+            .form-group.full { grid-column: auto; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body>
+    <div class="screen-effects" id="screenEffects" aria-hidden="true"></div>
     <div class="container">
         <div class="title">Roll a Meme</div>
         
@@ -548,10 +608,13 @@
         <div class="message hidden" id="message"></div>
 
         <div class="reward-display hidden" id="rewardDisplay">
+            <div class="effects-container" id="rewardEffects" aria-hidden="true"></div>
+            <img class="reward-image hidden" id="rewardImage" alt="Reward meme">
             <div class="reward-icon" id="rewardIcon"></div>
             <div class="reward-rarity" id="rewardRarity"></div>
             <div class="reward-chance" id="rewardChance"></div>
             <div class="reward-name" id="rewardName"></div>
+            <div class="reward-description hidden" id="rewardDescription"></div>
             <div class="reward-value" id="rewardValue"></div>
             <div class="reward-coins" id="rewardCoins"></div>
         </div>
@@ -568,11 +631,13 @@
             <button class="reset-btn" onclick="resetGame()">Reset</button>
         </div>
 
-        <div style="text-align: center;"><div class="roll-counter" id="rollCounter">0/10</div></div>
+        <div class="progress-wrap">
+            <div class="progress-label"><span>Rare pity</span><span id="pityLabel">0 / 25</span></div>
+            <div class="progress-track"><div class="progress-bar" id="pityBar"></div></div>
+        </div>
 
         <div class="info-text">
             Higher luck increases your chance of getting rare rewards.
-            <br>A bonus roll with 2x luck occurs every 10 rolls!
         </div>
 
         <div id="shop-section" class="hidden">
@@ -585,7 +650,7 @@
     </div>
 
     <script>
-        const API_BASE = 'http://localhost:8081/api';
+        const API_BASE = '/api';
 
         let REWARD_POOL = [];
 
@@ -597,13 +662,39 @@
             const rewardChanceEl = document.getElementById('rewardChance');
             const rewardCoinsEl = document.getElementById('rewardCoins');
             const rewardIconEl = document.getElementById('rewardIcon');
+            const rewardImageEl = document.getElementById('rewardImage');
+            const rewardDescriptionEl = document.getElementById('rewardDescription');
             display.classList.remove('flash-image');
-            display.style.backgroundImage = ''; // Clear previous background image
+            display.style.backgroundImage = '';
 
-            if (reward.icon) {
+            if (reward.image_url) {
+                rewardImageEl.src = reward.image_url;
+                rewardImageEl.alt = `${reward.name} meme`;
+                rewardImageEl.classList.remove('hidden');
+                rewardIconEl.classList.add('hidden');
+                display.style.backgroundImage = `linear-gradient(rgba(31, 41, 55, 0.62), rgba(17, 24, 39, 0.82)), url('${reward.image_url}')`;
+                display.style.backgroundPosition = 'center';
+                display.style.backgroundRepeat = 'no-repeat';
+                display.style.backgroundSize = 'cover';
+                rewardImageEl.onerror = () => {
+                    rewardImageEl.classList.add('hidden');
+                    rewardImageEl.removeAttribute('src');
+                    display.style.backgroundImage = '';
+                    if (reward.icon) {
+                        rewardIconEl.classList.remove('hidden');
+                        rewardIconEl.innerHTML = `<i class="fas ${reward.icon}"></i>`;
+                    }
+                };
+            } else if (reward.icon) {
+                rewardImageEl.removeAttribute('src');
+                rewardImageEl.classList.add('hidden');
+                display.style.backgroundImage = '';
                 rewardIconEl.classList.remove('hidden');
                 rewardIconEl.innerHTML = `<i class="fas ${reward.icon}"></i>`;
             } else {
+                rewardImageEl.removeAttribute('src');
+                rewardImageEl.classList.add('hidden');
+                display.style.backgroundImage = '';
                 rewardIconEl.classList.add('hidden');
             }
             rewardIconEl.style.color = reward.rarity.color;
@@ -626,11 +717,8 @@
             rewardNameEl.classList.add('flash-name', 'slot-spin');
 
             rewardNameEl.style.fontFamily = reward.font_family || "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-
-            if (reward.image_url) {
-                display.style.backgroundImage = `linear-gradient(rgba(31, 41, 55, 0.85), rgba(17, 24, 39, 0.9)), url('${reward.image_url}')`;
-                display.style.backgroundSize = 'cover';
-            }
+            rewardDescriptionEl.textContent = reward.description || '';
+            rewardDescriptionEl.classList.toggle('hidden', !reward.description);
 
             if (isFinal && reward.chance_denominator > 0) {
                 rewardChanceEl.textContent = `(1 in ${reward.chance_denominator.toLocaleString()})`;
@@ -640,12 +728,11 @@
 
             if (isFinal) {
                 rewardValueEl.textContent = `+${reward.reward_value} coins`;
-                rewardCoinsEl.textContent = `Total: ${reward.coins} coins`;
-                if (reward.image_url) { // Flash only on final
-                    void display.offsetWidth; // Trigger reflow
+                rewardCoinsEl.textContent = 'Reward secured...';
+                if (reward.image_url) {
+                    void display.offsetWidth;
                     display.classList.add('flash-image');
                 }
-
             } else {
                 rewardValueEl.textContent = 'Spinning...';
                 rewardCoinsEl.textContent = 'Anticipating prize';
@@ -660,9 +747,97 @@
 
             display.classList.remove('hidden');
             display.classList.toggle('is-spinning', !isFinal);
+
+            if (isFinal) {
+                playRarityCelebration(reward.rarity.label, reward.rarity.color);
+            }
+        }
+
+        function playRarityCelebration(rarity, color) {
+            const effects = document.getElementById('rewardEffects');
+            const screenEffects = document.getElementById('screenEffects');
+            const normalizedRarity = rarity.toLowerCase();
+            const settings = {
+                common: { count: 5, screen: false, duration: 1.5 },
+                uncommon: { count: 8, screen: false, duration: 1.7 },
+                rare: { count: 18, screen: true, duration: 2.0 },
+                epic: { count: 30, screen: true, duration: 2.4 },
+                legendary: { count: 46, screen: true, duration: 2.8 },
+                mythic: { count: 64, screen: true, duration: 3.2 },
+                secret: { count: 84, screen: true, duration: 3.7 },
+                challenged: { count: 100, screen: true, duration: 4.2 }
+            }[normalizedRarity] || { count: 10, screen: false, duration: 1.7 };
+
+            effects.replaceChildren();
+            effects.className = `effects-container rarity-effect rarity-${normalizedRarity}`;
+
+            const burst = document.createElement('span');
+            burst.className = 'effect-burst';
+            burst.style.setProperty('--rarity-color', color || '#ffd166');
+            effects.appendChild(burst);
+
+            for (let index = 0; index < settings.count; index += 1) {
+                const particle = document.createElement('span');
+                particle.className = 'confetti-particle';
+                particle.style.setProperty('--rarity-color', color || '#ffd166');
+                particle.style.setProperty('--particle-x', `${Math.round(Math.random() * 100)}%`);
+                particle.style.setProperty('--particle-delay', `${(Math.random() * 0.45).toFixed(2)}s`);
+                particle.style.setProperty('--particle-duration', `${(settings.duration * (0.7 + Math.random() * 0.5)).toFixed(2)}s`);
+                particle.style.setProperty('--particle-rotate', `${Math.round(Math.random() * 720 - 360)}deg`);
+                effects.appendChild(particle);
+            }
+
+            if (settings.screen) {
+                screenEffects.replaceChildren();
+                screenEffects.className = `screen-effects screen-${normalizedRarity}`;
+                screenEffects.style.setProperty('--rarity-color', color || '#ffd166');
+
+                for (let index = 0; index < settings.count; index += 1) {
+                    const particle = document.createElement('span');
+                    particle.className = 'screen-confetti';
+                    particle.style.setProperty('--particle-x', `${Math.round(Math.random() * 100)}%`);
+                    particle.style.setProperty('--particle-delay', `${(Math.random() * 0.35).toFixed(2)}s`);
+                    particle.style.setProperty('--particle-duration', `${(settings.duration * (0.8 + Math.random() * 0.35)).toFixed(2)}s`);
+                    particle.style.setProperty('--particle-rotate', `${Math.round(Math.random() * 1080 - 540)}deg`);
+                    screenEffects.appendChild(particle);
+                }
+
+                document.body.classList.remove('rarity-shake');
+                void document.body.offsetWidth;
+                document.body.classList.add(`shake-${normalizedRarity}`);
+            }
+
+            window.setTimeout(() => {
+                effects.replaceChildren();
+                screenEffects.replaceChildren();
+                screenEffects.className = 'screen-effects';
+                document.body.classList.remove('rarity-shake', `shake-${normalizedRarity}`);
+            }, Math.max(2800, settings.duration * 1000 + 500));
         }
 
         function showReward(reward) {
+            return new Promise((resolve) => {
+            const revealCoins = () => {
+                document.getElementById('rewardCoins').textContent = `Total: ${reward.coins} coins`;
+                resolve();
+            };
+
+            if (REWARD_POOL.length === 0) {
+                applyRewardVisual({
+                    name: reward.custom_name || reward.reward_name,
+                    rarity: { label: reward.rarity, color: reward.rarity_color },
+                    icon: reward.icon,
+                    reward_value: reward.reward_value,
+                    coins: reward.coins,
+                    image_url: reward.image_url,
+                    font_family: reward.font_family,
+                    description: reward.custom_description,
+                    chance_denominator: reward.chance_denominator
+                }, true);
+                window.setTimeout(revealCoins, 5000);
+                return;
+            }
+
             // Create a final reward object that matches the structure in REWARD_POOL
             const finalReward = {
                 name: reward.custom_name || reward.reward_name,
@@ -670,6 +845,7 @@
                 icon: reward.icon,
                 image_url: reward.image_url,
                 font_family: reward.font_family,
+                description: reward.custom_description,
                 chance_denominator: reward.chance_denominator,
                 value: reward.reward_value,
                 coins: reward.coins
@@ -694,7 +870,7 @@
                 if (index < previewSequence.length) {
                     const baseDelay = 100 + index * 5;
                     const speedModifier = 1.0 - Math.min(playerState.roll_speed_buff / 100.0, 0.8); // Cap at 80% speed increase
-                    setTimeout(cycle, baseDelay * speedModifier);
+                    setTimeout(cycle, Math.max(45, baseDelay * speedModifier));
                     return;
                 }
 
@@ -704,9 +880,11 @@
                     reward_value: finalReward.value
                 };
                 applyRewardVisual(finalDisplayReward, true);
+                window.setTimeout(revealCoins, 5000);
             };
 
             cycle();
+            });
         }
 
         async function loadRewardPool() {
@@ -724,6 +902,7 @@
                 const response = await fetch(`${API_BASE}/state`);
                 playerState = await response.json();
                 updateDisplay(playerState);
+                updateShopButtons();
             } catch (error) {
                 showMessage('Error loading game state', 'error');
                 console.error(error);
@@ -738,18 +917,17 @@
                 const response = await fetch(`${API_BASE}/roll`, { method: 'POST' });
                 const data = await response.json();
 
+                if (!response.ok) {
+                    showMessage(data.message || 'A roll is already in progress. Please wait.', 'error');
+                    return;
+                }
+
                 if (data.success) {
-                    setTimeout(() => {
-                        showReward(data);
-                        // The loadState() call below will handle the final display update
-                        if (data.luck_bonus > 0) {
-                            showMessage(`Your luck permanently increased by ${data.luck_bonus}! 🍀`, 'success');
-                        }
-                        if (data.is_bonus_roll) {
-                            showMessage('x2 Luck Bonus on this roll!', 'success');
-                        }
-                        loadState();
-                    }, 1500);
+                    // Keep the displayed balance unchanged until the reward
+                    // animation and rarity celebration have completed.
+                    await showReward(data);
+                    if (data.luck_bonus > 0) showMessage(`Your luck increased by ${data.luck_bonus}!`, 'success');
+                    await loadState();
                 } else {
                     showMessage('Not enough coins to roll! You need 10 coins.', 'error');
                     loadState();
@@ -764,7 +942,8 @@
 
         async function saveGame() {
             try {
-                await fetch(`${API_BASE}/save`, { method: 'POST' });
+                const response = await fetch(`${API_BASE}/save`, { method: 'POST' });
+                if (!response.ok) throw new Error('Save request failed');
                 showMessage('Game saved successfully! 💾', 'success');
             } catch (error) {
                 showMessage('Error saving game', 'error');
@@ -776,6 +955,7 @@
             if (confirm('Are you sure? This will reset your progress.')) {
                 try {
                     const response = await fetch(`${API_BASE}/reset`, { method: 'POST' });
+                    if (!response.ok) throw new Error('Reset request failed');
                     const data = await response.json();
                     updateDisplay(data);
                     hideReward();
@@ -791,9 +971,9 @@
             document.getElementById('coins').textContent = data.coins;
             document.getElementById('luck').textContent = data.luck + '%';
             document.getElementById('rollSpeed').textContent = data.roll_speed_buff + '%';
-            const rollCount = data.roll_count % 10;
-            const displayCount = rollCount === 0 && data.roll_count > 0 ? 10 : rollCount;
-            document.getElementById('rollCounter').textContent = `${displayCount}/10 towards x2 Luck`;
+            const pityRare = Math.min(data.pity_rare || 0, 25);
+            document.getElementById('pityLabel').textContent = `${pityRare} / 25`;
+            document.getElementById('pityBar').style.width = `${pityRare * 4}%`;
         }
 
         function hideReward() {
@@ -839,11 +1019,18 @@
                     <div class="shop-item-icon"><i class="fas ${item.icon}"></i></div>
                     <div class="shop-item-name">${item.name}</div>
                     <div class="shop-item-desc">${item.description}</div>
-                    <button class="secondary-btn" onclick="buyItem('${item.id}')">
+                    <button class="secondary-btn" data-price="${item.price}" onclick="buyItem('${item.id}')">
                         Buy (${item.price} Coins)
                     </button>
                 `;
                 container.appendChild(itemEl);
+            });
+            updateShopButtons();
+        }
+
+        function updateShopButtons() {
+            document.querySelectorAll('[data-price]').forEach(button => {
+                button.disabled = playerState.coins < Number(button.dataset.price);
             });
         }
 
@@ -860,6 +1047,7 @@
                     showMessage(data.message || 'Purchase successful!', 'success');
                     playerState = data;
                     updateDisplay(playerState);
+                    updateShopButtons();
                 } else {
                     showMessage(data.message || 'Purchase failed.', 'error');
                 }
@@ -870,8 +1058,8 @@
         }
 
         // Load initial state
-        loadState();
-        loadRewardPool();
+        let playerState = { roll_speed_buff: 0 };
+        Promise.all([loadState(), loadRewardPool()]).catch(console.error);
     </script>
 </body>
 </html>

@@ -1,0 +1,234 @@
+/* Special Effects for Rewards */
+
+/* This container will hold all our special effects so they appear behind the reward card */
+.effects-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none; /* Allows clicks to pass through */
+    z-index: 1;
+}
+
+.screen-effects {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.screen-effects[class*="screen-"] {
+    opacity: 1;
+    background: radial-gradient(circle at center, color-mix(in srgb, var(--rarity-color) 14%, transparent), transparent 55%);
+    animation: screen-flash 1s ease-out;
+}
+
+.screen-confetti {
+    position: absolute;
+    top: -24px;
+    left: var(--particle-x);
+    width: clamp(7px, .7vw, 12px);
+    height: clamp(14px, 1.2vw, 22px);
+    border-radius: 3px;
+    background: var(--rarity-color);
+    box-shadow: 0 0 12px var(--rarity-color);
+    opacity: 0;
+    animation: screen-confetti-fall var(--particle-duration) var(--particle-delay) ease-out forwards;
+}
+
+.screen-epic .screen-confetti { width: 10px; height: 20px; }
+.screen-legendary .screen-confetti,
+.screen-mythic .screen-confetti,
+.screen-secret .screen-confetti,
+.screen-challenged .screen-confetti { width: 13px; height: 25px; }
+
+body.rarity-shake { animation: screen-shake .45s ease-in-out; }
+body.shake-legendary, body.shake-mythic, body.shake-secret, body.shake-challenged { animation-duration: .8s; }
+
+@keyframes screen-confetti-fall {
+    0% { opacity: 0; transform: translateY(-30px) rotate(0deg); }
+    10% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(110vh) rotate(var(--particle-rotate)); }
+}
+
+@keyframes screen-flash {
+    0% { opacity: 0; }
+    18% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* Reward-card confetti. The reward content stays above the effect layer. */
+.reward-display > :not(.effects-container) {
+    position: relative;
+    z-index: 2;
+}
+
+.rarity-effect {
+    z-index: 1;
+    opacity: 1;
+}
+
+.confetti-particle {
+    position: absolute;
+    top: 48%;
+    left: var(--particle-x);
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--rarity-color);
+    box-shadow: 0 0 10px var(--rarity-color);
+    opacity: 0;
+    animation: confetti-fall var(--particle-duration) var(--particle-delay) ease-out forwards;
+}
+
+.rarity-common .confetti-particle,
+.rarity-uncommon .confetti-particle {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+.rarity-rare .confetti-particle,
+.rarity-epic .confetti-particle {
+    animation-name: confetti-burst;
+}
+
+.rarity-legendary,
+.rarity-mythic,
+.rarity-secret,
+.rarity-challenged {
+    animation: rarity-glow 1.2s ease-out;
+}
+
+.effect-burst {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    border: 3px solid var(--rarity-color);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    animation: burst-ring 0.9s ease-out forwards;
+}
+
+.rarity-common .effect-burst,
+.rarity-uncommon .effect-burst {
+    display: none;
+}
+
+@keyframes confetti-fall {
+    0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) scale(.6); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, 150px) rotate(var(--particle-rotate)) scale(1); }
+}
+
+@keyframes confetti-burst {
+    0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) scale(.4); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -95px) rotate(var(--particle-rotate)) scale(1); }
+}
+
+@keyframes burst-ring {
+    0% { opacity: .9; transform: translate(-50%, -50%) scale(.2); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(12); }
+}
+
+@keyframes rarity-glow {
+    0%, 100% { filter: brightness(1); }
+    35% { filter: brightness(1.45) saturate(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti-particle, .screen-confetti, .effect-burst, .rarity-effect, .screen-effects, body.rarity-shake { animation: none !important; }
+    .confetti-particle { opacity: .5; }
+    .screen-confetti { opacity: .35; }
+}
+
+/* Screen Shake Animation */
+@keyframes screen-shake {
+    0%, 100% { transform: translate(0, 0); }
+    10%, 30%, 50%, 70%, 90% { transform: translate(-5px, 5px); }
+    20%, 40%, 60%, 80% { transform: translate(5px, -5px); }
+}
+
+.shake-hard {
+    animation: screen-shake 0.4s ease-in-out;
+}
+
+.shake-epic {
+    animation: screen-shake 0.6s ease-in-out;
+}
+
+.shake-legendary {
+    animation: screen-shake 0.8s ease-in-out infinite;
+}
+
+/* Background Flash */
+@keyframes flash-effect {
+    0% { opacity: 0.8; transform: scale(0.8); }
+    50% { opacity: 0.4; transform: scale(1.2); }
+    100% { opacity: 0; transform: scale(1.5); }
+}
+
+.flash {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    animation: flash-effect 0.7s ease-out;
+    opacity: 0;
+}
+
+/* Particle Effects */
+@keyframes particle-rise {
+    0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-200px) scale(0.5);
+        opacity: 0;
+    }
+}
+
+.particle {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: gold;
+    opacity: 0;
+    animation: particle-rise 2s ease-out;
+}
+
+/* Different delays for a nice spread */
+.particle:nth-child(1) { animation-delay: 0s; left: 45%; }
+.particle:nth-child(2) { animation-delay: 0.2s; left: 55%; }
+.particle:nth-child(3) { animation-delay: 0.4s; left: 40%; }
+.particle:nth-child(4) { animation-delay: 0.6s; left: 60%; }
+.particle:nth-child(5) { animation-delay: 0.8s; left: 50%; }
+.particle:nth-child(6) { animation-delay: 1s; left: 48%; }
+.particle:nth-child(7) { animation-delay: 1.2s; left: 52%; }
+.particle:nth-child(8) { animation-delay: 1.4s; left: 42%; }
+.particle:nth-child(9) { animation-delay: 1.6s; left: 58%; }
+.particle:nth-child(10) { animation-delay: 1.8s; left: 46%; }
+
+/* Rarity-specific particle colors */
+.particle.rare { background-color: #3498DB; }
+.particle.epic { background-color: #9B59B6; }
+.particle.legendary { background-color: #F1C40F; }
+.particle.mythic { background-color: #E74C3C; }
+.particle.secret { background-color: #E67E22; }
+.particle.challenged { background-color: #ff00ff; }
